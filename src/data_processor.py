@@ -204,7 +204,8 @@ class BioREDDataset(Dataset):
                 sent_ids.append(sent_id)
             # end of entity1 token
             #print(token)
-            if token.startswith('@') and token.endswith('Src/$'):
+            # if token.startswith('@') and token.endswith('Src/$'):
+            if token.startswith('@/') and token.endswith('Src$'):
                 current_entity_indices.append(j)
                 entity1_indices.append(current_entity_indices)
                 entity1_sent_ids.append(sent_id)
@@ -215,7 +216,8 @@ class BioREDDataset(Dataset):
                 # start of entity1 token
                 current_entity_indices.append(j)
                 begin_entity1 = True
-            elif token.startswith('@') and token.endswith('Tgt/$'):
+            # elif token.startswith('@') and token.endswith('Tgt/$'):
+            elif token.startswith('@/') and token.endswith('Tgt$'):
                 # end of entity2 token
                 current_entity_indices.append(j)
                 entity2_indices.append(current_entity_indices)

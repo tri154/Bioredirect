@@ -618,14 +618,17 @@ def dump_documents_2_bioredirect_format(
                 
                 if is_biored:
                     if ne1_tag.endswith('Src'):
-                        _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ and @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ ?'
+                        # _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ and @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ ?' # FIXME
+                        _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne1_tag + '$ ' + ne1_text + ' @/' + ne1_tag + '$ and @' + ne2_tag + '$ ' + ne2_text + ' @/' + ne2_tag + '$ ?' # FIXED
                     else:
-                        _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ and @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ ?'
+                        # _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ and @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ ?' # FIXME
+                        _prompt = '[CLS] What are the labels of [REL] , [DIR] , and [NOV] between @' + ne2_tag + '$ ' + ne2_text + ' @/' + ne2_tag + '$ and @' + ne1_tag + '$ ' + ne1_text + ' @/' + ne1_tag + '$ ?' # FIXED
                     if tokenizer != None:
                         _prompt = ' '.join(tokenizer.tokenize(_prompt))
                     sents.append(_prompt)
                 else:
-                    _prompt = '[CLS] What is the label of [REL] between @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ and @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ ?'
+                    # _prompt = '[CLS] What is the label of [REL] between @' + ne1_tag + '$ ' + ne1_text + ' @' + ne1_tag + '/$ and @' + ne2_tag + '$ ' + ne2_text + ' @' + ne2_tag + '/$ ?' # FIXME
+                    _prompt = '[CLS] What is the label of [REL] between @' + ne1_tag + '$ ' + ne1_text + ' @/' + ne1_tag + '$ and @' + ne2_tag + '$ ' + ne2_text + ' @/' + ne2_tag + '$ ?' # FIXED
                     if tokenizer != None:
                         _prompt = ' '.join(tokenizer.tokenize(_prompt))
                     sents.append(_prompt)
@@ -647,7 +650,8 @@ def dump_documents_2_bioredirect_format(
                             _ne_type = 'GeneOrGeneProduct'
 
                         tagged_sent[ann.start_token] = '@' + _ne_type + ne_type_suffix + '$ ' + tagged_sent[ann.start_token]
-                        tagged_sent[ann.end_token] = tagged_sent[ann.end_token] + ' @' + _ne_type + ne_type_suffix + '/$'
+                        # tagged_sent[ann.end_token] = tagged_sent[ann.end_token] + ' @' + _ne_type + ne_type_suffix + '/$' # FIXME
+                        tagged_sent[ann.end_token] = tagged_sent[ann.end_token] + ' @/' + _ne_type + ne_type_suffix + '$' # FIXED
                     
                     if i == 0:
                         sents.append('[SEP] ' + ' '.join(tagged_sent))
