@@ -15,3 +15,10 @@ datasets/
 .spyproject/
 backup/
 data/
+datasets_idk
+biorex_biolinkbert_pt 
+datasets_download
+*.zip
+*.pdf
+makefile
+
