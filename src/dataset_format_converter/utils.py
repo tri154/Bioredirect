@@ -609,7 +609,7 @@ def dump_documents_2_bioredirect_format(
                             if ne1_text == '':
                                 ne1_text = ann.text
                                 ne1_tag = _ne_type + ne_type1_suffix
-                        elif id2 in ann.ids:
+                        if id2 in ann.ids: # fixed
                             if ne2_text == '':
                                 ne2_text = ann.text
                                 ne2_tag = _ne_type + ne_type2_suffix
