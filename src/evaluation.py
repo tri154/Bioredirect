@@ -264,7 +264,7 @@ def convert_to_biored_label(relation_label_vectors,
                     high_priority_label = i
                     max_score = label_present
             
-            if high_priority_label:
+            if high_priority_label and False:
                 single_labels.append((high_priority_label, _novel_label, subject_label))
             else:
                 # If no label is above the threshold, pick the label with the highest score
