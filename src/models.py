@@ -341,7 +341,8 @@ class BioREDirect(nn.Module):
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         # Load the saved data
-        saved_data = torch.load(model_path + '/out_bioredirect_model.pth', map_location = device, weights_only = True)
+        # saved_data = torch.load(model_path + '/out_bioredirect_model.pth', map_location = device, weights_only = True)
+        saved_data = torch.load(model_path + '/out_bioredirect_model.pth', map_location = device, weights_only = False)
         
         # Determine if a GPU is available, default to 'cpu'
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
