@@ -21,4 +21,7 @@ datasets_download
 *.zip
 *.pdf
 makefile
+datasets_fix_ending
+datasets_fix_ending_fix_prompt
+bioredirect_biored_pt
 
