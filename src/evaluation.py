@@ -209,8 +209,6 @@ def convert_to_single_label(label_vectors,
     return single_labels
 
 def convert_to_biored_label(relation_label_vectors, 
-                            novelty_label_vectors,
-                            direction_label_vectors,
                             relation_label_list,
                             novelty_label_list,
                             direction_label_list):
@@ -229,30 +227,12 @@ def convert_to_biored_label(relation_label_vectors,
     no_direct_index    = direction_label_list.index('No_Direct')
     subject_label      = no_direct_index
     
-    for relation_label_vector, novelty_label_vector, direction_label_vector in zip(relation_label_vectors, 
-                                                                                   novelty_label_vectors, 
-                                                                                   direction_label_vectors):
+    for relation_label_vector in relation_label_vectors:
         if sum(relation_label_vector) == 0:
             # If all entries are zero, label is 'None'
             #single_labels.append('None')
             single_labels.append((none_index, novel_index, subject_label))
         else:
-            _novel_label = novel_index
-            if novelty_label_vector[novel_index] < novelty_label_vector[no_novel_index]:
-                _novel_label = no_novel_index
-            
-            _max_score = 0.0
-            subject_label = left_2_right_index
-            if direction_label_vector[left_2_right_index] >= _max_score:
-                _max_score = direction_label_vector[left_2_right_index]
-                subject_label = left_2_right_index
-            if direction_label_vector[right_2_left_index] >= _max_score:
-                _max_score = direction_label_vector[right_2_left_index]
-                subject_label = right_2_left_index   
-            if direction_label_vector[no_direct_index] >= _max_score:
-                _max_score = direction_label_vector[no_direct_index]
-                subject_label = no_direct_index
-            
             # Check for any label other than 'None' or 'Association'
             high_priority_label = None
 
@@ -264,8 +244,8 @@ def convert_to_biored_label(relation_label_vectors,
                     high_priority_label = i
                     max_score = label_present
             
-            if high_priority_label:
-                single_labels.append((high_priority_label, _novel_label, subject_label))
+            if high_priority_label and False:
+                single_labels.append((high_priority_label, None, None))
             else:
                 # If no label is above the threshold, pick the label with the highest score
                 max_index = none_index
@@ -275,7 +255,7 @@ def convert_to_biored_label(relation_label_vectors,
                     if label_present > max_score:
                         max_index = i
                         max_score = label_present
-                single_labels.append((max_index, _novel_label, subject_label))
+                single_labels.append((max_index, None, None))
     
     return single_labels
 
@@ -402,6 +382,9 @@ def evaluate_biored_f1_score(model,
     pos_label_index = relation_label_list.index('Positive_Correlation')
     neg_label_index = relation_label_list.index('Negative_Correlation')
     ass_label_index = relation_label_list.index('Association')
+
+    logits = np.load("/home/ldmt/Projects/BioREDirect/logits.npy")
+    
     with torch.no_grad():
         total_batches = len(dataloader)
         for i, batch in tqdm(enumerate(dataloader), total=total_batches, desc="Evaluation"):
@@ -409,42 +392,45 @@ def evaluate_biored_f1_score(model,
             #if i == 20:
             #    break
             gold_rel_labels = batch['relation_labels'].numpy() if batch['relation_labels'].device.type == 'cpu' else batch['relation_labels'].cpu().numpy()
-            gold_nov_labels = batch['novelty_labels'].numpy() if batch['novelty_labels'].device.type == 'cpu' else batch['novelty_labels'].cpu().numpy()
-            gold_dir_labels = batch['direction_labels'].numpy() if batch['direction_labels'].device.type == 'cpu' else batch['direction_labels'].cpu().numpy()
-            (rel_token_outputs, 
-             nov_token_outputs, 
-             dir_token_outputs) = model(input_ids             = batch['input_ids'].to(device), 
-                                        attention_mask        = batch['attention_mask'].to(device), 
-                                        #entity1_indices       = batch['entity1_indices'],
-                                        #entity2_indices       = batch['entity2_indices'],
-                                        #entity1_sent_ids      = batch['entity1_sent_ids'],
-                                        #entity2_sent_ids      = batch['entity2_sent_ids'],
-                                        pair_prompt_ids       = batch['pair_prompt_ids'].to(device), 
-                                        #sent_ids              = batch['sent_ids'],
-                                        relation_token_index  = batch['relation_token_index'],
-                                        direction_token_index = batch['direction_token_index'],
-                                        novelty_token_index   = batch['novelty_token_index'])
+            rel_token_outputs = logits[i:i+1]
+            rel_token_outputs = torch.tensor(rel_token_outputs)
 
-            pred_rel_scores = torch.sigmoid(rel_token_outputs).cpu().numpy()
-            pred_nov_scores = torch.sigmoid(nov_token_outputs).cpu().numpy()
-            pred_dir_scores = torch.sigmoid(dir_token_outputs).cpu().numpy()
+            # gold_nov_labels = batch['novelty_labels'].numpy() if batch['novelty_labels'].device.type == 'cpu' else batch['novelty_labels'].cpu().numpy()
+            # gold_dir_labels = batch['direction_labels'].numpy() if batch['direction_labels'].device.type == 'cpu' else batch['direction_labels'].cpu().numpy()
+             
+            # (rel_token_outputs, 
+            #  nov_token_outputs, 
+            #  dir_token_outputs) = model(input_ids             = batch['input_ids'].to(device), 
+            #                             attention_mask        = batch['attention_mask'].to(device), 
+            #                             #entity1_indices       = batch['entity1_indices'],
+            #                             #entity2_indices       = batch['entity2_indices'],
+            #                             #entity1_sent_ids      = batch['entity1_sent_ids'],
+            #                             #entity2_sent_ids      = batch['entity2_sent_ids'],
+            #                             pair_prompt_ids       = batch['pair_prompt_ids'].to(device), 
+            #                             #sent_ids              = batch['sent_ids'],
+            #                             relation_token_index  = batch['relation_token_index'],
+            #                             direction_token_index = batch['direction_token_index'],
+            #                             novelty_token_index   = batch['novelty_token_index'])
 
-            for rel, nov, dire in zip(pred_rel_scores, pred_nov_scores, pred_dir_scores):
-                out_pred_str = '\t'.join(str(_score) for _score in np.concatenate((rel, nov, dire))).strip('\t')
-                out_tsv_str_list.append(out_pred_str)
+            # pred_rel_scores = torch.sigmoid(rel_token_outputs).cpu().numpy()
+            pred_rel_scores = rel_token_outputs
+            pred_nov_scores = None
+            pred_dir_scores = None
+            # pred_nov_scores = torch.sigmoid(nov_token_outputs).cpu().numpy()
+            # pred_dir_scores = torch.sigmoid(dir_token_outputs).cpu().numpy()
+
+            # for rel, nov, dire in zip(pred_rel_scores, pred_nov_scores, pred_dir_scores):
+            #     out_pred_str = '\t'.join(str(_score) for _score in np.concatenate((rel, nov, dire))).strip('\t')
+            #     out_tsv_str_list.append(out_pred_str)
 
             #cls_preds = np.array(convert_to_biored_label(cls_scores, label_list))
             #pair_preds = np.array(convert_to_biored_label(pair_scores, label_list))
             _pred_labels = np.array(convert_to_biored_label(pred_rel_scores, 
-                                                            pred_nov_scores,
-                                                            pred_dir_scores,
                                                             relation_label_list,
                                                             novelty_label_list,
                                                             direction_label_list))
             
             _gold_labels = np.array(convert_to_biored_label(gold_rel_labels, 
-                                                            gold_nov_labels,
-                                                            gold_dir_labels,
                                                             relation_label_list,
                                                             novelty_label_list,
                                                             direction_label_list))
@@ -452,7 +438,7 @@ def evaluate_biored_f1_score(model,
             gold_labels.extend(_gold_labels)
             pred_labels.extend(_pred_labels)
     
-    out_pred_labels = [[relation_label_list[rel_label], novelty_label_list[nov_label], direction_label_list[subj_label]] for rel_label, nov_label, subj_label in pred_labels]
+    # out_pred_labels = [[relation_label_list[rel_label], novelty_label_list[nov_label], direction_label_list[subj_label]] for rel_label, nov_label, subj_label in pred_labels]
 
     if not no_eval:
         # Prepare labels for F1 calculation by excluding "None"
@@ -465,57 +451,65 @@ def evaluate_biored_f1_score(model,
         rel_pred_labels = [l for l, nl, sl in pred_labels]
 
         rel_f1 = f1_score_with_details(rel_gold_labels, rel_pred_labels, labels=unique_labels)
-        rel_f1_relaxed = relaxed_f1_score_with_details(rel_gold_labels, 
-                                                    rel_pred_labels, 
-                                                    unique_labels,
-                                                    pos_label_index,
-                                                    neg_label_index,
-                                                    ass_label_index)
+        rel_f1_relaxed = 0
+        # rel_f1_relaxed = relaxed_f1_score_with_details(rel_gold_labels, 
+        #                                             rel_pred_labels, 
+        #                                             unique_labels,
+        #                                             pos_label_index,
+        #                                             neg_label_index,
+        #                                             ass_label_index)
 
-        rel_nov_gold_labels = [(l, nl) for l, nl, sl in gold_labels]
-        rel_nov_pred_labels = [(l, nl) for l, nl, sl in pred_labels]
-        rel_nov_f1 = f1_score_novelty_with_details(rel_nov_gold_labels, rel_nov_pred_labels, unique_labels, none_label_index)
-        rel_nov_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
-                                                                pred_labels, 
-                                                                unique_labels,
-                                                                none_label_index,
-                                                                pos_label_index,
-                                                                neg_label_index,
-                                                                ass_label_index)
+        rel_nov_f1 = 0
+        rel_nov_f1_relaxed = 0
+        # rel_nov_gold_labels = [(l, nl) for l, nl, sl in gold_labels]
+        # rel_nov_pred_labels = [(l, nl) for l, nl, sl in pred_labels]
+        # rel_nov_f1 = f1_score_novelty_with_details(rel_nov_gold_labels, rel_nov_pred_labels, unique_labels, none_label_index)
+        # rel_nov_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
+        #                                                         pred_labels, 
+        #                                                         unique_labels,
+        #                                                         none_label_index,
+        #                                                         pos_label_index,
+        #                                                         neg_label_index,
+        #                                                         ass_label_index)
         
-        rel_subj_gold_labels = [(l, sl) for l, nl, sl in gold_labels]
-        rel_subj_pred_labels = [(l, sl) for l, nl, sl in pred_labels]
-        rel_subj_f1 = f1_score_novelty_with_details(rel_subj_gold_labels, rel_subj_pred_labels, unique_labels, none_label_index)
-        rel_subj_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
-                                                                    pred_labels, 
-                                                                    unique_labels,
-                                                                    none_label_index,
-                                                                    pos_label_index,
-                                                                    neg_label_index,
-                                                                    ass_label_index)
+        rel_subj_f1 = 0
+        rel_subj_f1_relaxed = 0
+        # rel_subj_gold_labels = [(l, sl) for l, nl, sl in gold_labels]
+        # rel_subj_pred_labels = [(l, sl) for l, nl, sl in pred_labels]
+        # rel_subj_f1 = f1_score_novelty_with_details(rel_subj_gold_labels, rel_subj_pred_labels, unique_labels, none_label_index)
+        # rel_subj_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
+        #                                                             pred_labels, 
+        #                                                             unique_labels,
+        #                                                             none_label_index,
+        #                                                             pos_label_index,
+        #                                                             neg_label_index,
+        #                                                             ass_label_index)
         
-        all_gold_labels = [(l, str(nl) + '_' + str(sl)) for l, nl, sl in gold_labels]
-        all_pred_labels = [(l, str(nl) + '_' + str(sl)) for l, nl, sl in pred_labels]
+        # all_gold_labels = [(l, str(nl) + '_' + str(sl)) for l, nl, sl in gold_labels]
+        # all_pred_labels = [(l, str(nl) + '_' + str(sl)) for l, nl, sl in pred_labels]
         
-        all_f1 = f1_score_novelty_with_details(all_gold_labels, all_pred_labels, unique_labels, none_label_index)
-        all_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
-                                                            pred_labels, 
-                                                            unique_labels,
-                                                            none_label_index,
-                                                            pos_label_index,
-                                                            neg_label_index,
-                                                            ass_label_index)
+        all_f1 = 0
+        all_f1_relaxed = 0
+        # all_f1 = f1_score_novelty_with_details(all_gold_labels, all_pred_labels, unique_labels, none_label_index)
+        # all_f1_relaxed = relaxed_f1_score_novelty_with_details(gold_labels, 
+        #                                                     pred_labels, 
+        #                                                     unique_labels,
+        #                                                     none_label_index,
+        #                                                     pos_label_index,
+        #                                                     neg_label_index,
+        #                                                     ass_label_index)
         
         new_label = relation_label_list.index('Association')  # New label for positive class
         merged_gold_labels = merge_labels(rel_gold_labels, unique_labels, new_label)
         merged_predicted_labels = merge_labels(rel_pred_labels, unique_labels, new_label)
         pair_f1 = f1_score_with_details(merged_gold_labels, merged_predicted_labels, labels=[new_label])
 
-        gold_labels = [(l, nl) for l, nl, sl in gold_labels]
-        pred_labels = [(l, nl) for l, nl, sl in pred_labels]
-        merged_gold_labels = merge_labels_with_novelty(gold_labels, unique_labels, new_label)
-        merged_pred_labels = merge_labels_with_novelty(pred_labels, unique_labels, new_label)
-        pair_novelty_f1 = f1_score_novelty_with_details(merged_gold_labels, merged_pred_labels, unique_labels, none_label_index)
+        # gold_labels = [(l, nl) for l, nl, sl in gold_labels]
+        # pred_labels = [(l, nl) for l, nl, sl in pred_labels]
+        # merged_gold_labels = merge_labels_with_novelty(gold_labels, unique_labels, new_label)
+        # merged_pred_labels = merge_labels_with_novelty(pred_labels, unique_labels, new_label)
+        # pair_novelty_f1 = f1_score_novelty_with_details(merged_gold_labels, merged_pred_labels, unique_labels, none_label_index)
+        pair_novelty_f1 = 0
         
         out_dict = {
             'pair': pair_f1,
@@ -529,12 +523,12 @@ def evaluate_biored_f1_score(model,
             'relaxed_rel_dir': rel_subj_f1_relaxed,
             'relaxed_all': all_f1_relaxed,
             'out_tsv_str_list': out_tsv_str_list,
-            'pred_labels': out_pred_labels
+            # 'pred_labels': out_pred_labels
         }
     else:
         out_dict = {
             'out_tsv_str_list': out_tsv_str_list,
-            'pred_labels': out_pred_labels
+            # 'pred_labels': out_pred_labels
         }
     return out_dict
 

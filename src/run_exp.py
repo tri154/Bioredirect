@@ -135,6 +135,7 @@ def run_train(in_bert_model,
                                     use_single_chunk      = use_single_chunk,)
     bioredirect_model.resize_token_embeddings(len(tokenizer))
     bioredirect_model.to(device)
+    return bioredirect_model, tokenizer
     optimizer = torch.optim.AdamW(bioredirect_model.parameters(), lr=learning_rate)
 
     # Create a BCEWithLogitsLoss object using the class weights
@@ -274,7 +275,8 @@ def run_inference(in_bioredirect_model,
                   max_seq_len = 512,
                   task_name   = 'biored',
                   no_eval     = False,
-                  use_single_chunk = False):
+                  use_single_chunk = False,
+              model=None, tokenizer=None):
     
     # Define device: use GPU if available, else use CPU
     if torch.backends.mps.is_available():
@@ -282,8 +284,11 @@ def run_inference(in_bioredirect_model,
     else:    
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    tokenizer = BertTokenizer.from_pretrained(in_bioredirect_model)    
-    bioredirect_model = BioREDirect.load_model(model_path = in_bioredirect_model)
+    # tokenizer = BertTokenizer.from_pretrained(in_bioredirect_model)    
+    tokenizer = tokenizer
+    # bioredirect_model = BioREDirect.load_model(model_path = in_bioredirect_model)
+    bioredirect_model = model
+    
     dataset_processor = BioREDDataset if task_name == 'biored' else CDRDataset
     test_dataset      = dataset_processor(in_test_tsv_file,
                                           tokenizer,
@@ -385,7 +390,7 @@ if __name__ == '__main__':
     print('================>args.no_eval', args.no_eval)
 
     if args.in_train_tsv_file != '':
-        run_train(in_bert_model         = in_bert_model, 
+        model, tokenizer = run_train(in_bert_model         = in_bert_model, 
                   out_bioredirect_model = out_bioredirect_model, 
                   in_train_tsv_file     = args.in_train_tsv_file,
                   in_dev_tsv_file       = args.in_dev_tsv_file,
@@ -410,4 +415,5 @@ if __name__ == '__main__':
                       max_seq_len      = max_seq_len,
                       task_name        = task_name,
                       no_eval          = no_eval,
-                      use_single_chunk = use_single_chunk)
+                      use_single_chunk = use_single_chunk,
+                  model=model, tokenizer=tokenizer)
